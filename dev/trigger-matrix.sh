@@ -19,7 +19,7 @@ shift $(( $# < 2 ? $# : 2 ))
 work=$(mktemp -d) && git -C "$work" init -q   # empty repo: nothing real is read or changed
 trap 'rm -rf "$work"' EXIT
 pass=0 total=0 cost=0
-while IFS=$'\t' read -r expect prompt <&3; do
+while IFS=$'\t' read -r expect prompt <&3 || [ -n "$expect" ]; do
   [ -z "$expect" ] || [ "${expect:0:1}" = "#" ] && continue
   for _ in $(seq "$runs"); do
     out=$(cd "$work" && claude -p "$prompt" --output-format stream-json --verbose \
