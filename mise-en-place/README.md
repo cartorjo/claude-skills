@@ -12,8 +12,8 @@ cp -r mise-en-place ~/.claude/skills/
 
 ## Invoke
 
-- `/mise-en-place` (slash command) — if you've dropped the optional
-  dispatcher at `.claude/commands/mise-en-place.md`.
+- `/mise-en-place` (skills run as slash commands; no dispatcher file
+  needed).
 - "let's start" / "session prep" / "am I ready to code" — skill
   auto-triggers on these.
 
