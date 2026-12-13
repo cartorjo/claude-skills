@@ -1,8 +1,13 @@
 name: evals
 
-# Paid: every case run is a real model call billed to the ANTHROPIC_API_KEY secret.
-# Manual only: Actions > evals > Run workflow. Model ids come from the repository
-# variables EVAL_MODEL and EVAL_JUDGE_MODEL; none are committed here.
+# Optional and manual only: Actions > evals > Run workflow. The same cases run locally
+# on your own login with the `claude plugin eval` commands in the steps below, so CI
+# is only needed when you want results on GitHub. Every case run is a real model call,
+# billed to whichever credential the repository holds: the ANTHROPIC_API_KEY secret
+# (API billing) or the CLAUDE_CODE_OAUTH_TOKEN secret (a subscription token from
+# `claude setup-token`; check your organization allows it in CI). With both, the API
+# key wins. Model ids come from the repository variables EVAL_MODEL and
+# EVAL_JUDGE_MODEL; none are committed here.
 on:
   workflow_dispatch:
     inputs:
@@ -78,8 +83,9 @@ jobs:
         id: check
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
-          [ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::add the ANTHROPIC_API_KEY repository secret"; exit 1; }
+          [ -n "$ANTHROPIC_API_KEY$CLAUDE_CODE_OAUTH_TOKEN" ] || { echo "::error::add an ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN repository secret"; exit 1; }
           [ -n "$EVAL_MODEL" ] || { echo "::error::set the EVAL_MODEL repository variable to a model id"; exit 1; }
           [ -n "$EVAL_JUDGE_MODEL" ] || { echo "::error::set the EVAL_JUDGE_MODEL repository variable to a model id"; exit 1; }
       - name: Trigger cases, one arm
@@ -87,6 +93,7 @@ jobs:
         working-directory: ${{ matrix.skill }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           if ! grep -qsE '^tags:.*\btrigger\b' evals/*/prompt.md evals/*/case.yaml; then echo "no trigger cases"; exit 0; fi
           claude plugin eval . --tag trigger --ablation none --runs "$RUNS" \
@@ -104,6 +111,7 @@ jobs:
         working-directory: ${{ matrix.skill }}
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
         run: |
           if ! grep -qsE '^tags:.*\bbehaviour\b' evals/*/prompt.md evals/*/case.yaml; then echo "no behaviour cases"; exit 0; fi
           # One arm: a /skill prompt means nothing without the skill. Edit and Write are
