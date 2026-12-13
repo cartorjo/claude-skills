@@ -3,5 +3,8 @@
 *.swo
 *~
 
-# Skills' resume state (written by konmari, potentially others)
+# Local Claude Code settings and state
 .claude/
+
+# Eval results (claude plugin eval)
+*/evals/results/

@@ -17,7 +17,9 @@ cp -r shokunin ~/.claude/skills/
 
 For diffs > ~400 LOC the skill proposes a split before reviewing —
 Cisco/SmartBear's peer-review study found defect detection collapses
-past that threshold in a single pass.
+past that threshold in a single pass (a finding about human reviewers).
+Source: Jason Cohen, *Best Kept Secrets of Peer Code Review* (SmartBear,
+2006); summary: https://smartbear.com/learn/code-review/best-practices-for-peer-code-review/
 
 ## The five lenses
 
