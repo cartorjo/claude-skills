@@ -1,6 +1,6 @@
 ---
 name: kintsugi
-description: Bug-hygiene ritual. Three phases — name the crack, pour the gold, show the seam. Turns a bug fix into a durable artefact: reproduction, failing test that becomes the passing test, and a seam anchored in test name + commit body + changelog so future readers see where the repair is. Use when the user reports a bug, says "fix this bug", "/kintsugi", "investigate this issue", or posts a stack trace. Also suitable for post-incident write-ups.
+description: "Bug-hygiene ritual. Three phases — name the crack, pour the gold, show the seam. Turns a bug fix into a durable artefact: reproduction, failing test that becomes the passing test, and a seam anchored in test name + commit body + changelog so future readers see where the repair is. Use when the user reports a bug, says \"fix this bug\", \"/kintsugi\", \"investigate this issue\", or posts a stack trace. Also suitable for post-incident write-ups."
 ---
 
 # kintsugi — bug hygiene
