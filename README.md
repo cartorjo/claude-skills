@@ -1,6 +1,6 @@
 # claude-skills
 
-A collection of [Claude Code](https://docs.claude.com/en/docs/claude-code)
+A collection of [Claude Code](https://code.claude.com/docs/en/skills)
 skills for software work. Each one takes a named method from outside
 software — Marie Kondo, a Japanese kitchen, a master craftsman, a
 lacquer-repair tradition — and uses the metaphor to produce real
