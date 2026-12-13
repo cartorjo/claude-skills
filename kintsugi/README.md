@@ -47,7 +47,7 @@ cp -r kintsugi ~/.claude/skills/
   - `templates/postmortem.md` — incidents (paged, user-visible
     outage, data loss, rollback). Adds timeline, impact, detection,
     contributing factors, and "where we got lucky" per Google SRE
-    blameless-postmortem discipline.
+    [blameless-postmortem discipline](https://sre.google/sre-book/postmortem-culture/).
 
 ## Pairs with
 
