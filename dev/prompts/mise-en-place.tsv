@@ -1,0 +1,10 @@
+# EXPECTED<TAB>PROMPT. Should-fire prompts first, then prompts other packs claim.
+mise-en-place	Before I start coding today, check whether this repo is ready to work in.
+mise-en-place	Am I ready to code? I'm starting today's work on this repo.
+mise-en-place	Session prep, please. I haven't touched anything yet today.
+mise-en-place	First time in this repo for two weeks. Is my branch still current and is anything broken before I start?
+mise-en-place	Just opened the project. What should I work on today, and is anything blocking me?
+!mise-en-place	Let's start building the CSV export for the reports page.
+!mise-en-place	Back from lunch. Pick the auth middleware refactor back up where we left off.
+!mise-en-place	Draft my standup update: what I did yesterday and what I'm doing today.
+!mise-en-place	Run the test suite and tell me which tests fail.

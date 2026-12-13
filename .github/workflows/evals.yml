@@ -1,0 +1,123 @@
+name: evals
+
+# Paid: every case run is a real model call billed to the ANTHROPIC_API_KEY secret.
+# Manual only: Actions > evals > Run workflow. Model ids come from the repository
+# variables EVAL_MODEL and EVAL_JUDGE_MODEL; none are committed here.
+on:
+  workflow_dispatch:
+    inputs:
+      skill:
+        description: Skill folder, or all
+        default: all
+      tags:
+        description: Which cases to run
+        type: choice
+        options: [trigger, behaviour, both]
+        default: trigger
+      runs:
+        description: Runs per case
+        default: "1"
+      max_cost_usd:
+        description: Cost ceiling in USD, per skill and per step
+        default: "3"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      skills: ${{ steps.find.outputs.skills }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: find
+        env:
+          WANT: ${{ inputs.skill }}
+        run: |
+          skills=$(for d in */evals/; do s=${d%%/*}; [ -f "$s/SKILL.md" ] && echo "$s"; done | jq -Rsc 'split("\n") | map(select(length > 0))')
+          if [ "$WANT" != all ]; then skills=$(jq -c --arg w "$WANT" 'map(select(. == $w))' <<<"$skills"); fi
+          if [ "$skills" = "[]" ]; then echo "::error::no skill with an evals/ folder matches '$WANT'"; exit 1; fi
+          echo "skills=$skills" >> "$GITHUB_OUTPUT"
+
+  eval:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        skill: ${{ fromJSON(needs.list.outputs.skills) }}
+    env:
+      SKILL: ${{ matrix.skill }}
+      RUNS: ${{ inputs.runs }}
+      MAX_COST: ${{ inputs.max_cost_usd }}
+      EVAL_MODEL: ${{ vars.EVAL_MODEL }}
+      EVAL_JUDGE_MODEL: ${{ vars.EVAL_JUDGE_MODEL }}
+      DISABLE_AUTOUPDATER: "1"
+      CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "22"
+      - name: Install Claude Code
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.346
+          mkdir -p "$RUNNER_TEMP/results"
+      - name: Check secret and variables
+        id: check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          [ -n "$ANTHROPIC_API_KEY" ] || { echo "::error::add the ANTHROPIC_API_KEY repository secret"; exit 1; }
+          [ -n "$EVAL_MODEL" ] || { echo "::error::set the EVAL_MODEL repository variable to a model id"; exit 1; }
+          [ -n "$EVAL_JUDGE_MODEL" ] || { echo "::error::set the EVAL_JUDGE_MODEL repository variable to a model id"; exit 1; }
+      - name: Trigger cases, one arm
+        if: inputs.tags != 'behaviour'
+        working-directory: ${{ matrix.skill }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if ! grep -qsE '^tags:.*\btrigger\b' evals/*/prompt.md evals/*/case.yaml; then echo "no trigger cases"; exit 0; fi
+          claude plugin eval . --tag trigger --ablation none --runs "$RUNS" \
+            --model "$EVAL_MODEL" --judge-model "$EVAL_JUDGE_MODEL" \
+            --trust-plugin --no-publish --max-cost-usd "$MAX_COST" \
+            --json "$RUNNER_TEMP/results/$SKILL-trigger.json"
+      - name: Sandbox for cases that use Bash
+        if: ${{ !cancelled() && steps.check.outcome == 'success' && inputs.tags != 'trigger' }}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q bubblewrap socat
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Behaviour cases, one arm
+        if: ${{ !cancelled() && steps.check.outcome == 'success' && inputs.tags != 'trigger' }}
+        working-directory: ${{ matrix.skill }}
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if ! grep -qsE '^tags:.*\bbehaviour\b' evals/*/prompt.md evals/*/case.yaml; then echo "no behaviour cases"; exit 0; fi
+          # One arm: a /skill prompt means nothing without the skill. Edit and Write are
+          # granted so the no-edit and no-write graders test real behaviour.
+          claude plugin eval . --tag behaviour --scaffold --ablation none \
+            --allow-tools Edit Write Bash --runs "$RUNS" \
+            --model "$EVAL_MODEL" --judge-model "$EVAL_JUDGE_MODEL" \
+            --trust-plugin --no-publish --max-cost-usd "$MAX_COST" \
+            --json "$RUNNER_TEMP/results/$SKILL-behaviour.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: evals-${{ matrix.skill }}
+          path: |
+            ${{ runner.temp }}/results/
+            ${{ matrix.skill }}/evals/results/
+          if-no-files-found: ignore
